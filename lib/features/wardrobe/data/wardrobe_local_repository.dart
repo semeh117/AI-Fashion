@@ -1,0 +1,42 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/constants/storage_keys.dart';
+import '../../../core/errors/app_exceptions.dart';
+import '../../../models/clothing_item.dart';
+
+class WardrobeLocalRepository {
+  const WardrobeLocalRepository(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  Future<List<ClothingItem>> fetch(String userId) async {
+    final raw = _prefs.getString(StorageKeys.wardrobe(userId));
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final items = decoded
+          .map((item) => ClothingItem.fromJson(item as Map<String, dynamic>))
+          .toList();
+
+      items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return items;
+    } catch (_) {
+      throw const StorageException('Impossible de lire la garde-robe.');
+    }
+  }
+
+  Future<void> save(String userId, List<ClothingItem> items) async {
+    final payload = jsonEncode(items.map((item) => item.toJson()).toList());
+    final success = await _prefs.setString(StorageKeys.wardrobe(userId), payload);
+
+    if (!success) {
+      throw const StorageException('Impossible de sauvegarder la garde-robe.');
+    }
+  }
+}
+
