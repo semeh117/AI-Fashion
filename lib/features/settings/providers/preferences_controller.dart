@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -19,11 +20,18 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
   @override
   Future<UserPreferences> build() async {
     final user = ref.watch(authControllerProvider).valueOrNull;
-    if (user == null) {
-      return UserPreferences.initial();
+    final prefs = user == null
+        ? UserPreferences.initial()
+        : await _repo.load(user.id);
+
+    if (prefs.geminiApiKey.trim().isEmpty) {
+      final envKey = dotenv.env['GEMINI_API_KEY'] ?? '';
+      if (envKey.isNotEmpty) {
+        return prefs.copyWith(geminiApiKey: envKey);
+      }
     }
 
-    return _repo.load(user.id);
+    return prefs;
   }
 
   Future<void> save(UserPreferences preferences) async {

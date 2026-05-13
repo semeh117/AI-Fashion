@@ -336,13 +336,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final existing = ref.read(userPreferencesControllerProvider).valueOrNull;
     final prefs = UserPreferences(
       city: _cityController.text.trim(),
       styleGoal: _styleGoal,
       preferredOccasion: _preferredOccasion,
       bodyType: _bodyType,
       languageCode: _languageCode,
-      geminiApiKey: '', // API key removed from UI — always empty
+      geminiApiKey: existing?.geminiApiKey ?? '',
     );
 
     await ref.read(userPreferencesControllerProvider.notifier).save(prefs);
