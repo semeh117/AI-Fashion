@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../constants/app_constants.dart';
 import '../network/network_info.dart';
+import '../services/location_service.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden.');
@@ -32,5 +33,9 @@ final dioProvider = Provider<Dio>((ref) {
 
 final uuidProvider = Provider<Uuid>((ref) {
   return const Uuid();
+});
+
+final locationServiceProvider = Provider<LocationService>((ref) {
+  return LocationService(ref.watch(dioProvider));
 });
 

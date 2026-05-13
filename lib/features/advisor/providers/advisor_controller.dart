@@ -115,7 +115,18 @@ class AdvisorController extends Notifier<AdvisorUiState> {
         throw ValidationException(_needThreeItemsMessage(preferences.languageCode));
       }
 
-      final weather = await _weatherService.fetchCurrentWeather(preferences.city);
+      final location = await ref
+          .read(locationServiceProvider)
+          .getCurrentLocation()
+          .catchError((_) => null);
+
+      final weather = location != null
+          ? await _weatherService.fetchWeatherByCoords(
+              location.latitude,
+              location.longitude,
+              cityLabel: location.cityName,
+            )
+          : await _weatherService.fetchCurrentWeather(preferences.city);
       final result = await _fashionService.generateOutfits(
         wardrobe: wardrobe,
         weather: weather,

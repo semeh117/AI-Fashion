@@ -14,5 +14,8 @@ class StorageKeys {
 
   static String weatherCache(String city) =>
       'weather_cache_${city.toLowerCase().trim()}';
+
+  static String weatherCacheByCoords(double lat, double lon) =>
+      'weather_cache_gps_${lat.toStringAsFixed(2)}_${lon.toStringAsFixed(2)}';
 }
 

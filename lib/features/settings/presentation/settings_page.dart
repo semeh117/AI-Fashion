@@ -269,7 +269,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       children: [
                         AppTextField(
                           controller: _cityController,
-                          label: 'Weather city',
+                          label: 'Fallback city (GPS unavailable)',
                           prefixIcon: Icons.location_city_outlined,
                           hint: 'Tunis, Paris, London...',
                           validator: (value) {
@@ -280,9 +280,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           },
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          'Used to fetch local weather for outfit suggestions.',
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Row(
+                          children: [
+                            const Icon(Icons.gps_fixed, size: 14, color: Colors.grey),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'GPS location is used automatically. This city is only used when location access is denied.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -16,6 +16,66 @@ class OpenMeteoService {
   final NetworkInfo _networkInfo;
   final SharedPreferences _prefs;
 
+  Future<WeatherInfo> fetchWeatherByCoords(
+    double latitude,
+    double longitude, {
+    String cityLabel = 'Current Location',
+  }) async {
+    final cacheKey = StorageKeys.weatherCacheByCoords(latitude, longitude);
+    final cached = _readCache(cacheKey);
+
+    if (!await _networkInfo.isConnected) {
+      if (cached != null) return cached;
+      throw const NetworkException('Pas de connexion internet pour la météo.');
+    }
+
+    try {
+      final weatherResponse = await _dio.get(
+        AppConstants.openMeteoForecastUrl,
+        queryParameters: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'current': 'temperature_2m,weather_code',
+          'timezone': 'auto',
+        },
+      );
+
+      if ((weatherResponse.statusCode ?? 500) >= 400) {
+        throw const ApiException('Erreur API forecast météo.');
+      }
+
+      final weatherData = weatherResponse.data as Map<String, dynamic>;
+      final current = weatherData['current'] as Map<String, dynamic>?;
+      if (current == null) {
+        throw const ApiException('Données météo actuelles indisponibles.');
+      }
+
+      final temperature = (current['temperature_2m'] as num).toDouble();
+      final weatherCodeRaw = current['weather_code'] ?? current['weathercode'] ?? 0;
+      final weatherCode = weatherCodeRaw is num
+          ? weatherCodeRaw.toInt()
+          : int.tryParse(weatherCodeRaw.toString()) ?? 0;
+
+      final info = WeatherInfo(
+        city: cityLabel,
+        temperatureC: temperature,
+        weatherCode: weatherCode,
+        description: _weatherDescription(weatherCode),
+        fetchedAt: DateTime.now(),
+      );
+
+      await _prefs.setString(cacheKey, jsonEncode(info.toJson()));
+      return info;
+    } on DioException {
+      if (cached != null) return cached;
+      throw const NetworkException('Timeout météo. Vérifie la connexion internet.');
+    } catch (error) {
+      if (error is AppException) rethrow;
+      if (cached != null) return cached;
+      throw ApiException('Erreur météo: $error');
+    }
+  }
+
   Future<WeatherInfo> fetchCurrentWeather(String city) async {
     final normalizedCity = city.trim();
     final cacheKey = StorageKeys.weatherCache(normalizedCity);
